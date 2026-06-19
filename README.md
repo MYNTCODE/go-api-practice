@@ -1,19 +1,29 @@
 # Go API Practice
 
-โปรเจ็กต์นี้เป็นจุดเริ่มต้นสำหรับเรียนการสร้าง REST API ด้วย Golang โดยใช้ `Gin`.
+โปรเจกต์ตัวอย่างสำหรับฝึกการเขียน REST API ด้วยภาษา Go และ `Gin` โดยใช้ feature `todo` เป็นตัวอย่างหลักของการออกแบบ flow ตั้งแต่ HTTP layer ไปจนถึง repository
 
-ตอนนี้มีตัวอย่างพื้นฐาน 2 ส่วน:
+## Overview
+
+สิ่งที่มีในโปรเจกต์ตอนนี้:
 
 - `GET /health` สำหรับ health check
-- CRUD ของ `todos` เพื่อฝึก flow หลักของ API
+- Todo CRUD ครบชุด: create, list, get by id, update, delete
+- Swagger UI สำหรับดูเอกสาร API
+- โครงสร้างแยกชั้นแบบ `domain / application / transport / repository`
 
-## สิ่งที่จะได้เรียนจากตัวอย่างนี้
+โปรเจกต์นี้เหมาะกับการฝึก:
 
-1. การสร้าง route ด้วย `Gin`
-2. การรับ path parameter เช่น `:id`
-3. การรับ JSON request body และ validate เบื้องต้น
-4. การส่ง HTTP status code ที่เหมาะสม
-5. การแยกโครงสร้างแบบ `domain / application / transport / repository`
+- การออกแบบ route และ handler ด้วย `Gin`
+- การ bind JSON request
+- การแยก business logic ออกจาก HTTP layer
+- การจัดการ error และ HTTP status code
+- การวางโครงสร้าง backend ให้ขยายต่อไป database จริงได้ง่าย
+
+## Tech Stack
+
+- Go `1.25`
+- `gin-gonic/gin`
+- `swaggo/gin-swagger`
 
 ## Run
 
@@ -21,7 +31,11 @@
 rtk go run ./cmd/api
 ```
 
-API จะรันที่ `http://localhost:8080`
+เมื่อรันแล้ว API จะเปิดที่:
+
+```text
+http://localhost:8080
+```
 
 Swagger UI:
 
@@ -29,111 +43,102 @@ Swagger UI:
 http://localhost:8080/swagger/index.html
 ```
 
-## Project Structure
+## Available Endpoints
 
-โครงหลักของ feature `todo` ตอนนี้เป็นแบบนี้:
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | ตรวจสอบว่า service ทำงานอยู่ |
+| `GET` | `/todos` | ดึงรายการ todo ทั้งหมด |
+| `GET` | `/todos/:id` | ดึง todo ตาม id |
+| `POST` | `/todos` | สร้าง todo ใหม่ |
+| `PUT` | `/todos/:id` | แก้ไข todo เดิม |
+| `DELETE` | `/todos/:id` | ลบ todo |
 
-```text
-internal/todo/
-├─ domain/
-│  ├─ model.go
-│  ├─ dto.go
-│  └─ errors.go
-├─ application/
-│  ├─ command/
-│  │  └─ service.go
-│  └─ query/
-│     └─ service.go
-├─ transport/
-│  └─ http/
-│     ├─ handler.go
-│     ├─ routes.go
-│     ├─ create.go
-│     ├─ update.go
-│     ├─ delete.go
-│     ├─ get.go
-│     └─ list.go
-└─ repository/
-   ├─ interfaces.go
-   └─ memory.go
-```
+## Example Requests
 
-หน้าที่ของแต่ละชั้น:
-
-- `domain` เก็บ type กลางของ feature เช่น model, request DTO, และ errors
-- `application/command` เก็บ business logic ฝั่งเขียนข้อมูล เช่น create, update, delete
-- `application/query` เก็บ business logic ฝั่งอ่านข้อมูล เช่น list, get by id
-- `transport/http` รับ request จาก Gin และแปลงเป็น response
-- `repository` จัดการการเก็บข้อมูล ตอนนี้ยังเป็น in-memory
-
-## Request Flow
-
-flow หลักของ API ตอนนี้คือ:
-
-```text
-HTTP Request -> transport/http -> application -> repository -> response
-```
-
-ตัวอย่าง `POST /todos`:
-
-1. route ถูก register ที่ `internal/todo/transport/http/routes.go`
-2. request เข้า handler ที่ `internal/todo/transport/http/create.go`
-3. handler ส่งต่อไป `internal/todo/application/command/service.go`
-4. service validate และเรียก `internal/todo/repository/memory.go`
-5. handler คืน `201 Created`
-
-## ทดลองเรียก API
-
-ถ้าจะเริ่มเรียนทีละ endpoint แนะนำเริ่มที่ `create` ก่อน เพราะจะได้เห็นครบทั้ง request body -> transport -> application -> repository -> response
-
-ดู health check:
+Health check:
 
 ```bash
 curl http://localhost:8080/health
 ```
 
-ดูรายการ todo:
+List todos:
 
 ```bash
 curl http://localhost:8080/todos
 ```
 
-สร้าง todo:
+Create todo:
 
 ```bash
 curl -X POST http://localhost:8080/todos \
   -H "Content-Type: application/json" \
-  -d '{"title":"Learn request binding","description":"Read Gin binding and validation examples"}'
+  -d '{"title":"Learn Gin","description":"Practice request binding and CRUD flow"}'
 ```
 
-ดู todo รายตัว:
+Get todo by id:
 
 ```bash
 curl http://localhost:8080/todos/1
 ```
 
-แก้ไข todo:
+Update todo:
 
 ```bash
-curl -X PUT http://localhost:8080/todos/2 \
+curl -X PUT http://localhost:8080/todos/1 \
   -H "Content-Type: application/json" \
-  -d '{"done":true,"title":"Build CRUD with Gin","description":"Update the first todo resource with richer fields"}'
+  -d '{"title":"Learn Gin deeply","description":"Refine transport and application layers","done":true}'
 ```
 
-ลบ todo:
+Delete todo:
 
 ```bash
-curl -X DELETE http://localhost:8080/todos/2
+curl -X DELETE http://localhost:8080/todos/1
 ```
 
-## ลำดับการเรียนต่อที่แนะนำ
+## Project Structure
 
-1. เข้าใจ `cmd/api/main.go` ว่าทำหน้าที่ bootstrap อย่างเดียว
-2. อ่าน flow `router -> transport/http -> application -> repository`
-3. เปลี่ยนจาก in-memory store เป็น database จริง เช่น PostgreSQL หรือ MongoDB
-4. เพิ่ม middleware เช่น logger, auth, CORS
-5. เพิ่ม test สำหรับแต่ละ endpoint
+```text
+cmd/api/main.go                 # application bootstrap
+internal/http/                  # shared HTTP utilities and health route
+internal/todo/
+  domain/                       # entities, DTOs, domain errors
+  application/command/          # write use cases
+  application/query/            # read use cases
+  transport/http/               # handlers and route registration
+  repository/                   # repository contracts and in-memory implementation
+docs/                           # generated Swagger docs
+```
 
-## หมายเหตุ
+## Request Flow
 
-ตอนนี้ข้อมูลถูกเก็บไว้ใน memory เท่านั้น ถ้าปิดโปรแกรมข้อมูลจะหาย เหมาะสำหรับการฝึกพื้นฐานก่อนต่อยอดไปฐานข้อมูลจริง
+ตัวอย่าง flow ของ `POST /todos`
+
+```text
+HTTP Request
+-> route
+-> transport/http handler
+-> application service
+-> repository
+-> HTTP response
+```
+
+แนวคิดของโครงสร้างนี้คือให้แต่ละ layer รับผิดชอบงานของตัวเองชัดเจน:
+
+- `transport/http` รับ request และคืน response
+- `application` จัดการ use case และ business logic
+- `repository` จัดการการเข้าถึงข้อมูล
+- `domain` เก็บ model และกติกากลางของ feature
+
+## Current Limitations
+
+- ใช้ in-memory repository ดังนั้นข้อมูลจะหายเมื่อปิดโปรแกรม
+- ยังไม่มี authentication
+- ยังไม่มี database จริง
+
+## Next Improvements
+
+- เปลี่ยน repository จาก memory เป็น PostgreSQL หรือ MongoDB
+- เพิ่ม middleware เช่น logging, CORS, auth
+- เพิ่ม test ครอบคลุม endpoint มากขึ้น
+- แยก config เช่น port และ environment ออกจากโค้ด
